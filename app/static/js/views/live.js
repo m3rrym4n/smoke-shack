@@ -1,4 +1,4 @@
-import { deleteCook, getCook, getCookEvents, getCookLogCooks, getCookPhotos, getCookSamples, getFuel, getGrills, getMeat, getNotes, getPlannedCooks, getRecentCooks, getStatus, listSpices, updateCook, withBase } from "../api.js";
+import { deleteCook, getCook, getCookDoneness, getCookEvents, getCookLogCooks, getCookPhotos, getCookSamples, getFuel, getGrills, getMeat, getNotes, getPlannedCooks, getRecentCooks, getStatus, listSpices, updateCook, withBase } from "../api.js";
 import { chartMarkup } from "../components/chart.js";
 import { cookLogMarkup } from "../components/cook-log.js";
 import { cookNotesMarkup } from "../components/cook-notes.js";
@@ -167,8 +167,8 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
     });
     return;
   }
-  const [cook, samples, events, meat, pellets, closedCooks, planned, detailPhotos, notes, spices, grills] = await Promise.all([
-    requestedCook || (cookId ? getCook(cookId) : null), cookId ? getCookSamples(cookId) : [], cookId ? getCookEvents(cookId) : [],
+  const [cook, samples, doneness, events, meat, pellets, closedCooks, planned, detailPhotos, notes, spices, grills] = await Promise.all([
+    requestedCook || (cookId ? getCook(cookId) : null), cookId ? getCookSamples(cookId) : [], cookId ? getCookDoneness(cookId) : null, cookId ? getCookEvents(cookId) : [],
     liveForms ? getMeat() : [], liveForms ? getFuel() : [], liveForms ? getRecentCooks(10000) : [], liveForms ? getPlannedCooks() : [],
     !liveForms && cookId ? getCookPhotos(cookId) : [],
     !liveForms && cookId ? getNotes("this_cook", cookId) : [],
@@ -211,7 +211,7 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
   const grillPicker = historical && cook?.equipment_id == null ? grillPickerMarkup(grills) : "";
   const demoPit = `<section class="board pit-board"><div class="board-title"><h1 class="hd">The Pit</h1><span class="cook-label">smoke demo</span></div>${gaugeSvg(null, 0, status?.logo_url)}${showcaseMarkup(status, status, window.innerWidth)}</section>`;
   const cookIsActive = cook?.ended_at == null;
-  const cookContent = cook ? `${heroMarkup(cook, samples, cookIsActive, historical, grillIdentity, grillIdentity)}${grillPicker}${cookNotesMarkup(notes)}${resultPhotos}${chartMarkup(samples, events, cook)}${log}` : demo ? demoPit : '<section class="board live-empty"><h1 class="hd">The Pit</h1><p>The fire’s out. Build the next order below.</p></section>';
+  const cookContent = cook ? `${heroMarkup(cook, samples, cookIsActive, historical, grillIdentity, grillIdentity)}${grillPicker}${cookNotesMarkup(notes)}${resultPhotos}${chartMarkup(samples, events, cook, doneness)}${log}` : demo ? demoPit : '<section class="board live-empty"><h1 class="hd">The Pit</h1><p>The fire’s out. Build the next order below.</p></section>';
   const liveDetail = requestedCookId != null && cook && cook.ended_at == null;
   const backLink = liveDetail
     ? '<a class="back-link cc" href="#live">← Back to live cook</a>'

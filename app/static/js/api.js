@@ -78,6 +78,10 @@ export function getCookSamples(cookId) {
   return getJson(`/api/cooks/${cookId}/samples`);
 }
 
+export function getCookDoneness(cookId) {
+  return getJson(`/api/cooks/${cookId}/doneness`);
+}
+
 export function getCookEvents(cookId) {
   return getJson(`/api/cooks/${cookId}/events`);
 }
