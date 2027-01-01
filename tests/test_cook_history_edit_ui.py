@@ -20,17 +20,20 @@ def render_history_editor() -> str:
         "rotisserie": True,
         "results_text": "Tender",
         "exclude_from_stats": True,
+        "profile_id": 2,
+        "profile_name": "Brisket",
     }
     meat = [{"id": 1, "type": "Pork butt", "pounds": 8}]
     pellets = [{"id": 2, "vendor": "Bear Mountain", "product_name": "Hickory"}]
     photos = [{"id": 41, "url": "/api/photos/41/file"}]
+    profiles = [{"id": 2, "name": "Brisket"}, {"id": 3, "name": "Spare ribs"}]
     spices = json.dumps(cook["spices"])
     script = (
         f"import {{ orderPadMarkup }} from {json.dumps(module)}; "
         f"console.log(orderPadMarkup({json.dumps(cook)}, {json.dumps(meat)}, "
         f"{json.dumps(pellets)}, [{json.dumps(cook)}], "
         f'{{mode:"history", banner:"Editing cook #12", photos:{json.dumps(photos)}, '
-        f"spices:{spices}}}));"
+        f"spices:{spices}, profiles:{json.dumps(profiles)}}}));"
     )
     result = subprocess.run(
         ["node", "--input-type=module", "--eval", script],
@@ -58,6 +61,19 @@ def test_history_editor_reuses_full_order_pad_and_existing_photos() -> None:
     assert 'name="rotisserie" value="true" checked disabled' not in markup
     assert 'name="exclude_from_stats" type="checkbox" checked' in markup
     assert "Exclude from stats (dry run / test)" in markup
+    assert 'name="profile_id"' in markup
+    assert '<option value="2" selected>Brisket</option>' in markup
+    assert '<option value="">None</option>' in markup
+
+
+def test_order_pad_submits_nullable_profile_id() -> None:
+    source = Path("app/static/js/components/live-forms.js").read_text()
+    assert 'name="profile_id"' in source
+    assert (
+        'profile_id: orderForm.elements.profile_id.value ? Number('
+        'orderForm.elements.profile_id.value) : null'
+        in source
+    )
 
 
 def test_cook_detail_routes_to_history_editor_and_returns_after_save() -> None:

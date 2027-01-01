@@ -37,7 +37,12 @@ def hour_ticks(started_at: str, elapsed: int) -> object:
     return json.loads(result.stdout)
 
 
-def chart_markup(started_at: str, elapsed: int, cook: dict[str, object] | None = None) -> str:
+def chart_markup(
+    started_at: str,
+    elapsed: int,
+    cook: dict[str, object] | None = None,
+    doneness: dict[str, object] | None = None,
+) -> str:
     module = Path("app/static/js/components/chart.js").resolve().as_uri()
     arguments = json.dumps(
         [
@@ -47,6 +52,7 @@ def chart_markup(started_at: str, elapsed: int, cook: dict[str, object] | None =
             ],
             [],
             {"started_at": started_at, **(cook or {})},
+            doneness,
         ]
     )
     script = (
@@ -172,6 +178,49 @@ def test_hour_ticks_use_local_clock_hours() -> None:
         {"elapsed": 3540, "label": "11 AM"},
         {"elapsed": 7140, "label": "12 PM"},
     ]
+
+
+def test_chart_renders_doneness_axis_actual_predicted_and_done_target() -> None:
+    markup = chart_markup(
+        "2026-10-25T10:00:00Z",
+        600,
+        doneness={
+            "profile": {"done_target": 120},
+            "current_pct": 62,
+            "actual": [
+                {"ts": "2026-10-25T10:00:00Z", "pct": 0},
+                {"ts": "2026-10-25T10:10:00Z", "pct": 62},
+            ],
+            "predicted": {
+                "start_ts": "2026-10-25T10:00:00Z",
+                "points": [
+                    {"ts": "2026-10-25T10:00:00Z", "doneness": 0},
+                    {"ts": "2026-10-25T10:30:00Z", "doneness": 120},
+                ],
+            },
+        },
+    )
+    assert "Doneness 62%" in markup
+    assert 'class="doneness-actual-line"' in markup
+    assert 'class="doneness-predicted-line"' in markup
+    assert 'class="doneness-target-line"' in markup
+    assert ">Done</text>" in markup
+    assert ">120%</text>" in markup
+
+
+def test_chart_hides_doneness_when_profile_or_actual_is_missing() -> None:
+    without_profile = chart_markup(
+        "2026-10-25T10:00:00Z", 600, doneness={"profile": None, "actual": None}
+    )
+    empty_actual = chart_markup(
+        "2026-10-25T10:00:00Z",
+        600,
+        doneness={"profile": {"done_target": 100}, "actual": []},
+    )
+    for markup in (without_profile, empty_actual):
+        assert "doneness-actual-line" not in markup
+        assert "doneness-target-line" not in markup
+        assert "Doneness" not in markup
 
 
 def test_hour_ticks_exclude_start_on_whole_hour() -> None:

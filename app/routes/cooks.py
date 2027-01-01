@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.channel_samples import channel_payload, compatibility_values
 from app.deps import get_session
+from app.doneness import c_to_f, doneness_series
+from app.doneness_model import predict_curve
 from app.equipment import first_equipment_id
 from app.grill_identity import GrillIdentity, display_grill_identity
 from app.models import (
@@ -356,6 +358,121 @@ def _sample_json(sample: Sample, started: datetime | None) -> dict[str, Any]:
         "fire_state": sample.fire_state,
         "power_state": sample.power_state,
         "hvac_mode": sample.hvac_mode,
+    }
+
+
+def _thin_doneness(points: list[tuple[datetime, float]], limit: int = 600) -> list[dict[str, Any]]:
+    if len(points) <= limit:
+        selected = points
+    else:
+        selected = [
+            points[round(index * (len(points) - 1) / (limit - 1))] for index in range(limit)
+        ]
+    return [{"ts": _iso(ts), "pct": pct} for ts, pct in selected]
+
+
+def _prediction_with_absolute_points(
+    prediction: dict[str, Any], start_ts: datetime
+) -> dict[str, Any]:
+    result = dict(prediction)
+    result["points"] = [
+        {
+            **point,
+            "ts": _iso(start_ts + timedelta(hours=float(point["t_hours"]))),
+        }
+        for point in prediction["points"]
+    ]
+    return result
+
+
+def _meat_probe_values(
+    samples: list[Sample], equipment: Equipment | None
+) -> tuple[dict[str, Any] | None, list[tuple[datetime, float | None]]]:
+    probe = None
+    if equipment is not None:
+        probe = next(
+            (
+                channel
+                for channel in equipment.channels
+                if channel.role.strip().lower() in {"meat", "food"}
+            ),
+            None,
+        )
+    probe_info = (
+        {"channel_id": probe.id, "label": probe.label}
+        if probe is not None
+        else {"channel_id": None, "label": "Meat probe"}
+    )
+    values: list[tuple[datetime, float | None]] = []
+    for sample in samples:
+        value: float | None = None
+        if sample.channel_readings:
+            if probe is not None:
+                reading = next(
+                    (item for item in sample.channel_readings if item.channel_id == probe.id),
+                    None,
+                )
+                value = reading.value if reading is not None else None
+                if value is not None:
+                    value += probe.calibration_offset
+            # A channel-backed sample does not fall back to a different channel.
+        else:
+            value = sample.probe1
+        if value is not None and equipment is not None and equipment.units.upper() == "C":
+            value = c_to_f(value)
+        values.append((sample.ts, value))
+    return probe_info, values
+
+
+@router.get("/{cook_id}/doneness")
+def cook_doneness(cook_id: int, session: SessionDep) -> dict[str, Any]:
+    cook = _get_cook(cook_id, session)
+    profile = session.get(Profile, cook.profile_id) if cook.profile_id is not None else None
+    if profile is None or not profile.rate_table:
+        return {
+            "profile": None,
+            "meat_probe": None,
+            "actual": None,
+            "current_pct": 0,
+            "predicted": None,
+        }
+
+    equipment = session.get(Equipment, cook.equipment_id) if cook.equipment_id is not None else None
+    samples = list(
+        session.scalars(
+            select(Sample)
+            .options(selectinload(Sample.channel_readings).selectinload(ChannelReading.channel))
+            .where(Sample.cook_id == cook_id)
+            .order_by(Sample.ts, Sample.id)
+        )
+    )
+    meat_probe, probe_values = _meat_probe_values(samples, equipment)
+    actual_values = doneness_series(probe_values, profile.rate_table)
+    actual = _thin_doneness(actual_values)
+    current_pct = actual_values[-1][1] if actual_values else 0
+    predicted = None
+    first_value = next(((ts, value) for ts, value in probe_values if value is not None), None)
+    if first_value is not None:
+        start_ts, start_temp_f = first_value
+        params: dict[str, Any] = dict(profile.model_params or {})
+        params["table"] = profile.rate_table
+        predicted = _prediction_with_absolute_points(
+            predict_curve(params, start_temp_f, target=profile.done_target), start_ts
+        )
+        predicted["start_ts"] = _iso(start_ts)
+        predicted["points"] = sorted(predicted["points"], key=lambda point: point["ts"])
+
+    return {
+        "profile": {
+            "id": profile.id,
+            "name": profile.name,
+            "rate_table": profile.rate_table,
+            "done_target": profile.done_target,
+        },
+        "meat_probe": meat_probe,
+        "actual": actual,
+        "current_pct": current_pct,
+        "predicted": predicted,
     }
 
 

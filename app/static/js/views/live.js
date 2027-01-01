@@ -1,4 +1,4 @@
-import { deleteCook, getCook, getCookEvents, getCookLogCooks, getCookPhotos, getCookSamples, getFuel, getGrills, getMeat, getNotes, getPlannedCooks, getRecentCooks, getStatus, listSpices, updateCook, withBase } from "../api.js";
+import { deleteCook, getCook, getCookDoneness, getCookEvents, getCookLogCooks, getCookPhotos, getCookSamples, getFuel, getGrills, getMeat, getNotes, getPlannedCooks, getProfiles, getRecentCooks, getStatus, listSpices, updateCook, withBase } from "../api.js";
 import { chartMarkup } from "../components/chart.js";
 import { cookLogMarkup } from "../components/cook-log.js";
 import { cookNotesMarkup } from "../components/cook-notes.js";
@@ -148,8 +148,8 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
     return;
   }
   if (editing && requestedCook) {
-    const [meat, availablePellets, cooks, photos, spices] = await Promise.all([
-      getMeat(), getFuel(), getCookLogCooks(10000), getCookPhotos(requestedCook.id), listSpices(),
+    const [meat, availablePellets, cooks, photos, spices, profiles] = await Promise.all([
+      getMeat(), getFuel(), getCookLogCooks(10000), getCookPhotos(requestedCook.id), listSpices(), getProfiles(),
     ]);
     const pellets = requestedCook.pellet && !availablePellets.some((item) => item.id === requestedCook.pellet.id)
       ? [...availablePellets, requestedCook.pellet]
@@ -157,7 +157,7 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
     if (!isCurrent()) return;
     updateSmoke(null, null);
     const form = orderPadMarkup(requestedCook, meat, pellets, cooks, {
-      mode: "history", banner: `Editing cook #${requestedCook.id}`, photos, spices,
+      mode: "history", banner: `Editing cook #${requestedCook.id}`, photos, spices, profiles,
     });
     container.innerHTML = `<div class="cook-detail"><a class="back-link cc" href="#cooks/${requestedCook.id}">← Back to cook</a>${form}</div>`;
     bindLiveForms(container, {
@@ -167,9 +167,9 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
     });
     return;
   }
-  const [cook, samples, events, meat, pellets, closedCooks, planned, detailPhotos, notes, spices, grills] = await Promise.all([
-    requestedCook || (cookId ? getCook(cookId) : null), cookId ? getCookSamples(cookId) : [], cookId ? getCookEvents(cookId) : [],
-    liveForms ? getMeat() : [], liveForms ? getFuel() : [], liveForms ? getRecentCooks(10000) : [], liveForms ? getPlannedCooks() : [],
+  const [cook, samples, doneness, events, meat, pellets, profiles, closedCooks, planned, detailPhotos, notes, spices, grills] = await Promise.all([
+    requestedCook || (cookId ? getCook(cookId) : null), cookId ? getCookSamples(cookId) : [], cookId ? getCookDoneness(cookId) : null, cookId ? getCookEvents(cookId) : [],
+    liveForms ? getMeat() : [], liveForms ? getFuel() : [], liveForms ? getProfiles() : [], liveForms ? getRecentCooks(10000) : [], liveForms ? getPlannedCooks() : [],
     !liveForms && cookId ? getCookPhotos(cookId) : [],
     !liveForms && cookId ? getNotes("this_cook", cookId) : [],
     liveForms ? listSpices() : [],
@@ -197,7 +197,7 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
       pellets.push(orderCook.pellet);
     }
     const photos = orderCook?.id ? await getCookPhotos(orderCook.id) : [];
-    order = orderPadMarkup(orderCook, meat, pellets, [...closedCooks, ...planned, ...(active && cook ? [cook] : [])], { ...selection, planned: sortedPlans, photos, spices });
+    order = orderPadMarkup(orderCook, meat, pellets, [...closedCooks, ...planned, ...(active && cook ? [cook] : [])], { ...selection, planned: sortedPlans, photos, spices, profiles });
   }
   const resultPhotos = !liveForms && cook ? `<section class="order-pad cook-results"><span class="tape" aria-hidden="true"></span>${rubDetailMarkup(cook)}<h2>How it turned out</h2><p>${escapeHtml(cook.results_text || "No write-up yet.")}</p>${photoGalleryMarkup(detailPhotos)}</section>` : "";
   const demo = requestedCookId == null && smokeDemoMode(window.location.hash);
@@ -211,7 +211,7 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
   const grillPicker = historical && cook?.equipment_id == null ? grillPickerMarkup(grills) : "";
   const demoPit = `<section class="board pit-board"><div class="board-title"><h1 class="hd">The Pit</h1><span class="cook-label">smoke demo</span></div>${gaugeSvg(null, 0, status?.logo_url)}${showcaseMarkup(status, status, window.innerWidth)}</section>`;
   const cookIsActive = cook?.ended_at == null;
-  const cookContent = cook ? `${heroMarkup(cook, samples, cookIsActive, historical, grillIdentity, grillIdentity)}${grillPicker}${cookNotesMarkup(notes)}${resultPhotos}${chartMarkup(samples, events, cook)}${log}` : demo ? demoPit : '<section class="board live-empty"><h1 class="hd">The Pit</h1><p>The fire’s out. Build the next order below.</p></section>';
+  const cookContent = cook ? `${heroMarkup(cook, samples, cookIsActive, historical, grillIdentity, grillIdentity)}${grillPicker}${cookNotesMarkup(notes)}${resultPhotos}${chartMarkup(samples, events, cook, doneness)}${log}` : demo ? demoPit : '<section class="board live-empty"><h1 class="hd">The Pit</h1><p>The fire’s out. Build the next order below.</p></section>';
   const liveDetail = requestedCookId != null && cook && cook.ended_at == null;
   const backLink = liveDetail
     ? '<a class="back-link cc" href="#live">← Back to live cook</a>'
@@ -264,7 +264,7 @@ async function load(container, onStatus, isCurrent, requestedCookId, editing, re
     },
   }));
   updateSmoke(active ? cook : null, samples.at(-1));
-  if (liveForms) bindLiveForms(container, { cook, orderCook, events, meat, pellets, spices, refresh, setBusy, mode });
+  if (liveForms) bindLiveForms(container, { cook, orderCook, events, meat, pellets, spices, refresh, setBusy, mode, afterSave: refresh });
   else if (cook) {
     bindPhotoGallery(container.querySelector(".cook-results"), { cookId: cook.id });
     bindCookExport(container.querySelector(".cook-detail"), cook, {
