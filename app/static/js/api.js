@@ -82,6 +82,10 @@ export function getCookDoneness(cookId) {
   return getJson(`/api/cooks/${cookId}/doneness`);
 }
 
+export function getProfiles() {
+  return getJson("/api/profiles");
+}
+
 export function getCookEvents(cookId) {
   return getJson(`/api/cooks/${cookId}/events`);
 }

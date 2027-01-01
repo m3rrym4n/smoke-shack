@@ -145,6 +145,32 @@ def test_patch_cook_and_reject_unknown_reference(sessions: sessionmaker[Session]
         assert session.get(Cook, cook_id).exclude_from_stats is True
 
 
+def test_patch_cook_can_set_clear_and_reject_unknown_profile(
+    sessions: sessionmaker[Session],
+) -> None:
+    started = datetime(2026, 10, 16, 16, 57, 3, tzinfo=UTC)
+    with sessions() as session:
+        profile = Profile(name="Brisket")
+        cook = _cook(started)
+        session.add_all([profile, cook])
+        session.commit()
+        profile_id, cook_id = profile.id, cook.id
+
+    with TestClient(create_app(Settings(), sessions)) as client:
+        set_response = client.patch(f"/api/cooks/{cook_id}", json={"profile_id": profile_id})
+        clear_response = client.patch(f"/api/cooks/{cook_id}", json={"profile_id": None})
+        invalid_response = client.patch(f"/api/cooks/{cook_id}", json={"profile_id": 9999})
+
+    assert set_response.status_code == 200
+    assert set_response.json()["profile_id"] == profile_id
+    assert set_response.json()["profile_name"] == "Brisket"
+    assert clear_response.status_code == 200
+    assert clear_response.json()["profile_id"] is None
+    assert clear_response.json()["profile_name"] is None
+    assert invalid_response.status_code == 422
+    assert invalid_response.json() == {"detail": "Profile not found"}
+
+
 def test_patch_cook_records_grill_and_rejects_unknown_grill(
     sessions: sessionmaker[Session],
 ) -> None:
