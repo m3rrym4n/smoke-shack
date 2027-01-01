@@ -1,3 +1,24 @@
+# [1.5.0](https://github.com/m3rrym4n/smoke-shack/compare/v1.4.1...v1.5.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* remove extra blank lines after imports ([158ae29](https://github.com/m3rrym4n/smoke-shack/commit/158ae291d6a2649376fe5a9324af77a9a24a6f19))
+* update spare ribs profile seed defaults ([bc51d1b](https://github.com/m3rrym4n/smoke-shack/commit/bc51d1b0c09c7e8c49e5cb82a39c7ad25d0f9de6))
+* wrap profile selector test assertion ([dc862c8](https://github.com/m3rrym4n/smoke-shack/commit/dc862c8dec5eec829d6d9f2b7104ab6ca028eb1d))
+
+
+### Features
+
+* add cook doneness API ([97e45f9](https://github.com/m3rrym4n/smoke-shack/commit/97e45f9bdbe9f0af6aee9993dd6e0a4b0c07bd27))
+* add cook result rating controls ([fe9a172](https://github.com/m3rrym4n/smoke-shack/commit/fe9a172d17882b90233229612a99211449eaee6b))
+* add doneness calculation from probe samples ([1c9f955](https://github.com/m3rrym4n/smoke-shack/commit/1c9f9552a40a15e1b6cf524128b9c4931bc1fff2))
+* add doneness curves to cook chart ([0b99760](https://github.com/m3rrym4n/smoke-shack/commit/0b9976009952994507deacfc03e4971bff75706f))
+* add doneness fields to profiles ([a099363](https://github.com/m3rrym4n/smoke-shack/commit/a099363b105a57ae12019fa5a1ad8605f1fa5356))
+* add predicted doneness curve model ([8d53ac1](https://github.com/m3rrym4n/smoke-shack/commit/8d53ac1b953bcfb5eea5acfc2c7024e0118d7fbd))
+* choose a profile on cooks ([93314fe](https://github.com/m3rrym4n/smoke-shack/commit/93314fe2b0b7e961245420c80904daf128a75825))
+* record cook result ratings ([8f13cfa](https://github.com/m3rrym4n/smoke-shack/commit/8f13cfa23aa57a59a61d58b95f7970c04fed8db2))
+
 ## [1.4.1](https://github.com/m3rrym4n/smoke-shack/compare/v1.4.0...v1.4.1) (2026-11-07)
 
 
