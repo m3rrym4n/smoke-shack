@@ -45,7 +45,7 @@ from app.routes.profiles import router as profiles_router
 from app.routes.showcase import router as showcase_router
 from app.routes.spices import router as spices_router
 from app.routes.stats import router as stats_router
-from app.seed import seed_spices
+from app.seed import seed_profiles, seed_spices
 from app.service import CookService, as_utc
 
 logger = logging.getLogger(__name__)
@@ -118,6 +118,7 @@ def create_app(
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         Path(config.photo_dir).mkdir(parents=True, exist_ok=True)
         seed_spices(factory)
+        seed_profiles(factory)
         if connection is None:
             logger.warning(
                 "HA_URL/HA_TOKEN or SUPERVISOR_TOKEN not set; Home Assistant ingest disabled"
