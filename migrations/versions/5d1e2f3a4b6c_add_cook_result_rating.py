@@ -7,7 +7,6 @@ Revises: 0f343profile
 import sqlalchemy as sa
 from alembic import op
 
-
 revision = "5d1e2f3a4b6c"
 down_revision = "0f343profile"
 branch_labels = None

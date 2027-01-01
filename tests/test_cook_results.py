@@ -9,7 +9,6 @@ from app.api import create_app
 from app.config import Settings
 from app.models import Cook, Profile, Sample
 
-
 START = datetime(2026, 10, 16, 16, 0, tzinfo=UTC)
 
 
