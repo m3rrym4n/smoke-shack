@@ -190,6 +190,7 @@ class CookUpdate(BaseModel):
     sauces: str | None = None
     prep_time_minutes: int | None = Field(default=None, ge=0)
     results_text: str | None = None
+    result: Literal["leather", "optimal", "jello"] | None = None
     setpoint_override: float | None = None
     pellets_used_lb: float | None = Field(default=None, ge=0)
     spice_ids: list[int] = Field(default_factory=list)
@@ -197,6 +198,13 @@ class CookUpdate(BaseModel):
     @field_validator("rotisserie", "exclude_from_stats", mode="before")
     @classmethod
     def booleans_cannot_be_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("field cannot be null")
+        return value
+
+    @field_validator("result", mode="before")
+    @classmethod
+    def result_cannot_be_null(cls, value: object) -> object:
         if value is None:
             raise ValueError("field cannot be null")
         return value

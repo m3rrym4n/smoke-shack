@@ -28,6 +28,7 @@ from app.models import (
     Profile,
     Sample,
     Spice,
+    utc_now,
 )
 from app.routes.events import event_json
 from app.routes.grills import discovered_equipment_identities
@@ -124,6 +125,10 @@ def _cook_json(
         "sauces": cook.sauces,
         "prep_time_minutes": cook.prep_time_minutes,
         "results_text": cook.results_text,
+        "result": cook.result,
+        "result_rated_at": _iso(cook.result_rated_at),
+        "result_doneness_pct": cook.result_doneness_pct,
+        "result_target": cook.result_target,
         "pellets_used_lb": cook.pellets_used_lb,
         "meat": (
             {
@@ -290,6 +295,15 @@ async def update_cook(
 ) -> dict[str, Any]:
     cook = _get_cook(cook_id, session)
     changes = payload.model_dump(exclude_unset=True)
+    result = changes.pop("result", None)
+    if result is not None:
+        if cook.result is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Cook result has already been rated")
+        profile = session.get(Profile, cook.profile_id) if cook.profile_id is not None else None
+        cook.result = result
+        cook.result_rated_at = utc_now()
+        cook.result_target = profile.done_target if profile is not None else None
+        cook.result_doneness_pct = _result_doneness_pct(cook, profile, session)
     legacy_fuel_id = changes.pop("pellet_id", None)
     if "fuel_id" not in changes and legacy_fuel_id is not None:
         changes["fuel_id"] = legacy_fuel_id
@@ -422,6 +436,27 @@ def _meat_probe_values(
             value = c_to_f(value)
         values.append((sample.ts, value))
     return probe_info, values
+
+
+def _result_doneness_pct(
+    cook: Cook, profile: Profile | None, session: Session
+) -> float | None:
+    if profile is None or not profile.rate_table:
+        return None
+    samples = list(
+        session.scalars(
+            select(Sample)
+            .options(selectinload(Sample.channel_readings).selectinload(ChannelReading.channel))
+            .where(Sample.cook_id == cook.id)
+            .order_by(Sample.ts, Sample.id)
+        )
+    )
+    equipment = (
+        session.get(Equipment, cook.equipment_id) if cook.equipment_id is not None else None
+    )
+    _, probe_values = _meat_probe_values(samples, equipment)
+    values = doneness_series(probe_values, profile.rate_table)
+    return values[-1][1] if values else 0.0
 
 
 @router.get("/{cook_id}/doneness")
