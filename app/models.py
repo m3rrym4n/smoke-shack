@@ -77,6 +77,10 @@ class Cook(Base):
     sauces: Mapped[str | None] = mapped_column(Text)
     prep_time_minutes: Mapped[int | None]
     results_text: Mapped[str | None] = mapped_column(Text)
+    result: Mapped[str | None] = mapped_column(String(20))
+    result_rated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    result_doneness_pct: Mapped[float | None]
+    result_target: Mapped[float | None]
     aggregate_setpoint: Mapped[float | None]
     setpoint_override: Mapped[float | None]
     time_to_done_seconds: Mapped[int | None]
