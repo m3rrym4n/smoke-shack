@@ -69,7 +69,11 @@ def test_history_editor_reuses_full_order_pad_and_existing_photos() -> None:
 def test_order_pad_submits_nullable_profile_id() -> None:
     source = Path("app/static/js/components/live-forms.js").read_text()
     assert 'name="profile_id"' in source
-    assert 'profile_id: orderForm.elements.profile_id.value ? Number(orderForm.elements.profile_id.value) : null' in source
+    assert (
+        'profile_id: orderForm.elements.profile_id.value ? Number('
+        'orderForm.elements.profile_id.value) : null'
+        in source
+    )
 
 
 def test_cook_detail_routes_to_history_editor_and_returns_after_save() -> None:
