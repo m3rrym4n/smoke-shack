@@ -2,6 +2,7 @@ import { deleteCook, getCookLogCooks } from "../api.js";
 import { cookTag, elapsedSeconds, formatDuration, isLiveCook, orderCookLogRows } from "../cooks-logic.js";
 import { confirmDelete } from "../components/ui.js";
 import { seasoningText } from "../spice-picker-logic.js";
+import { resultBadgeMarkup } from "../components/cook-rating.js";
 
 const PAGE_SIZE = 20;
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>'"]/g, (character) => ({
@@ -24,7 +25,7 @@ export function cookRowMarkup(cook, now = new Date()) {
   const seconds = isLiveCook(cook) ? elapsedSeconds(cook, now) : cook.grill_duration_seconds;
   const rubs = seasoningText(cook);
   const deleteButton = isLiveCook(cook) ? "" : `<button class="cc delete-cook" type="button" data-cook-id="${cook.id}">Delete</button>`;
-  return `<div class="cook-row-wrap${planned ? " planned" : ""}"><a class="cook-row" href="#cooks/${cook.id}"><span class="cook-grill">${escapeHtml(grill)}</span><div class="cook-summary"><span class="cook-date">${cookDate(cook.started_at)}</span><strong>${escapeHtml(meat)}</strong>${rubs ? `<small class="cook-row-rubs">${escapeHtml(rubs)}</small>` : ""}${tagMarkup}</div><span class="cook-setpoint">${planned ? "—" : setpoint}</span><span class="cook-total">${planned ? "—" : formatDuration(seconds)}</span><span class="cook-arrow" aria-hidden="true">›</span></a>${deleteButton}<span class="delete-confirm cook-delete-confirm" hidden></span></div>`;
+  return `<div class="cook-row-wrap${planned ? " planned" : ""}"><a class="cook-row" href="#cooks/${cook.id}"><span class="cook-grill">${escapeHtml(grill)}</span><div class="cook-summary"><span class="cook-date">${cookDate(cook.started_at)}</span><strong>${escapeHtml(meat)}</strong>${rubs ? `<small class="cook-row-rubs">${escapeHtml(rubs)}</small>` : ""}${tagMarkup}${resultBadgeMarkup(cook)}</div><span class="cook-setpoint">${planned ? "—" : setpoint}</span><span class="cook-total">${planned ? "—" : formatDuration(seconds)}</span><span class="cook-arrow" aria-hidden="true">›</span></a>${deleteButton}<span class="delete-confirm cook-delete-confirm" hidden></span></div>`;
 }
 
 export function mountCookList(container) {
