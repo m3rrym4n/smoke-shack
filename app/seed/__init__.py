@@ -13,7 +13,7 @@ PROFILE_SEEDS: tuple[dict[str, object], ...] = (
         "name": "Spare ribs",
         "rate_table": "ribs",
         "model_params": {
-            "pre": 225, "post": 350, "hold": 150, "drop": 40,
+            "pre": 250, "post": 350, "hold": 160, "drop": 40,
             "kPre": 0.42, "kWrap": 0.22, "kHold": 0.35, "ev": 9.1, "m0": 14, "fb": 165,
         },
     },
