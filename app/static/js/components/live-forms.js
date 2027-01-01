@@ -132,7 +132,7 @@ export function bindPhotoGallery(container, { cookId } = {}) {
 }
 
 export function orderPadMarkup(cook, meat, pellets, cooks = [], config = {}) {
-  const { mode = "live", banner = "Cook in progress", planned = [], photos = [], spices = [] } = config;
+  const { mode = "live", banner = "Cook in progress", planned = [], photos = [], spices = [], profiles = [] } = config;
   const model = cook || { id: null, meat_id: null, pellet_id: null, rotisserie: false };
   const choices = availableMeat(meat, cooks, model.id);
   const meatEmpty = choices.length === 0;
@@ -159,7 +159,7 @@ export function orderPadMarkup(cook, meat, pellets, cooks = [], config = {}) {
       <label class="paper-field"><span>Fuel</span><select name="pellet_id"${disabled("pellet_id")}><option value="">Not selected</option>${options(pellets, model.pellet_id, pelletOptionLabel)}<option value="add">${pelletEmpty ? "Nothing in the pantry yet, add some" : "+ Add new..."}</option></select></label>
       <label class="paper-field"><span>Fuel used</span><span class="input-suffix"><input name="pellets_used_lb" type="number" min="0" step="0.01" value="${model.pellets_used_lb ?? ""}"><b>lb</b></span></label>
       <div class="paper-field"><span>Fuel cost</span><output name="pellet_cost">${fuelCost(model)}</output></div>
-      <label class="paper-field"><span>Profile used</span><input readonly value="${escapeHtml(model.profile_name || "None")}"></label>
+      <label class="paper-field"><span>Profile</span><select name="profile_id"><option value="">None</option>${options(profiles, model.profile_id, (profile) => profile.name)}</select></label>
       <fieldset class="paper-field rotisserie"${disabled("rotisserie")}><legend>Rotisserie</legend><label><input type="radio" name="rotisserie" value="true"${model.rotisserie ? " checked" : ""}${disabled("rotisserie")}> Yes</label><label><input type="radio" name="rotisserie" value="false"${model.rotisserie ? "" : " checked"}${disabled("rotisserie")}> No</label></fieldset>
       ${mode === "history" ? `<label class="paper-field exclude-from-stats"><span>Statistics</span><span><input name="exclude_from_stats" type="checkbox"${model.exclude_from_stats ? " checked" : ""}> Exclude from stats (dry run / test)</span><small class="exclude-stats-message" role="status"></small></label>` : ""}
       <div class="results-with-photos"><label class="paper-field paper-area"><span>How it turned out</span><textarea name="results_text" rows="4">${escapeHtml(model.results_text)}</textarea></label><label class="paper-button add-photos${model.id ? "" : " disabled"}">Add photos<input class="add-photos-input" name="photos" type="file" accept="image/*" multiple${model.id ? "" : " disabled"}></label></div>
@@ -359,6 +359,7 @@ export function bindLiveForms(container, { cook, orderCook = cook, events, meat,
     const body = withSpiceIds({
       meat_id: orderForm.elements.meat_id.value ? Number(orderForm.elements.meat_id.value) : null,
       pellet_id: orderForm.elements.pellet_id.value ? Number(orderForm.elements.pellet_id.value) : null,
+      profile_id: orderForm.elements.profile_id.value ? Number(orderForm.elements.profile_id.value) : null,
       seasonings: orderForm.elements.seasonings.value.trim() || null,
       sauces: orderForm.elements.sauces.value.trim() || null,
       prep_time_minutes: prep === "" ? null : Number(prep),

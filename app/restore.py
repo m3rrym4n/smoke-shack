@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.backup import _database_manifest, build_backup
 from app.models import Cook
+from app.seed import seed_profiles
 
 ALLOWED_FILES = {"manifest.json", "smoke-shack.db"}
 SHOWCASE_STEMS = {"logo", "photo"}
@@ -67,6 +68,7 @@ async def restore_backup(
         _replace_database(uploaded_database, database_path)
         engine.dispose()
         _upgrade_database(database_path)
+        seed_profiles(sessions)
         _replace_photos(temporary / "photos", photo_dir)
         _replace_showcase(temporary / "showcase", showcase_dir)
         _rewrite_photo_paths(database_path, photo_dir)

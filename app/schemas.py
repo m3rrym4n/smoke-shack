@@ -7,12 +7,17 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictFloat,
+    StrictInt,
     StringConstraints,
     field_validator,
     model_validator,
 )
 
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+MODEL_PARAM_KEYS = frozenset(
+    {"pre", "post", "hold", "drop", "kPre", "kWrap", "kHold", "ev", "m0", "fb"}
+)
 
 
 def clean_upc(value: object) -> object:
@@ -185,6 +190,7 @@ class CookUpdate(BaseModel):
     sauces: str | None = None
     prep_time_minutes: int | None = Field(default=None, ge=0)
     results_text: str | None = None
+    result: Literal["leather", "optimal", "jello"] | None = None
     setpoint_override: float | None = None
     pellets_used_lb: float | None = Field(default=None, ge=0)
     spice_ids: list[int] = Field(default_factory=list)
@@ -192,6 +198,13 @@ class CookUpdate(BaseModel):
     @field_validator("rotisserie", "exclude_from_stats", mode="before")
     @classmethod
     def booleans_cannot_be_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("field cannot be null")
+        return value
+
+    @field_validator("result", mode="before")
+    @classmethod
+    def result_cannot_be_null(cls, value: object) -> object:
         if value is None:
             raise ValueError("field cannot be null")
         return value
@@ -346,7 +359,19 @@ class ProfileCreate(BaseModel):
     name: NonEmptyStr
     keep_warm: bool = False
     keep_warm_temp: float | None = None
+    rate_table: Literal["brisket", "ribs"] | None = None
+    done_target: float = Field(default=100.0, ge=50, le=150)
+    model_params: dict[str, StrictInt | StrictFloat] | None = None
     steps: list[ProfileStepInput] = Field(min_length=1)
+
+    @field_validator("model_params")
+    @classmethod
+    def validate_model_params(
+        cls, value: dict[str, StrictInt | StrictFloat] | None
+    ) -> dict[str, StrictInt | StrictFloat] | None:
+        if value is not None and not set(value).issubset(MODEL_PARAM_KEYS):
+            raise ValueError(f"model_params keys must be from {sorted(MODEL_PARAM_KEYS)}")
+        return value
 
     @model_validator(mode="after")
     def validate_keep_warm(self) -> ProfileCreate:
@@ -361,6 +386,25 @@ class ProfileUpdate(BaseModel):
     name: NonEmptyStr | None = None
     keep_warm: bool | None = None
     keep_warm_temp: float | None = None
+    rate_table: Literal["brisket", "ribs"] | None = None
+    done_target: float | None = Field(default=None, ge=50, le=150)
+    model_params: dict[str, StrictInt | StrictFloat] | None = None
+
+    @field_validator("model_params")
+    @classmethod
+    def validate_model_params(
+        cls, value: dict[str, StrictInt | StrictFloat] | None
+    ) -> dict[str, StrictInt | StrictFloat] | None:
+        if value is not None and not set(value).issubset(MODEL_PARAM_KEYS):
+            raise ValueError(f"model_params keys must be from {sorted(MODEL_PARAM_KEYS)}")
+        return value
+
+    @field_validator("done_target", mode="before")
+    @classmethod
+    def done_target_cannot_be_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("field cannot be null")
+        return value
 
     @field_validator("name", "keep_warm", mode="before")
     @classmethod
@@ -390,6 +434,9 @@ class ProfileListResponse(BaseModel):
     name: str
     keep_warm: bool
     keep_warm_temp: float | None
+    rate_table: Literal["brisket", "ribs"] | None
+    done_target: float
+    model_params: dict[str, float] | None
     step_count: int
     created_at: datetime
     updated_at: datetime
@@ -400,6 +447,9 @@ class ProfileResponse(BaseModel):
     name: str
     keep_warm: bool
     keep_warm_temp: float | None
+    rate_table: Literal["brisket", "ribs"] | None
+    done_target: float
+    model_params: dict[str, float] | None
     steps: list[ProfileStepResponse]
     created_at: datetime
     updated_at: datetime

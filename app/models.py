@@ -77,6 +77,10 @@ class Cook(Base):
     sauces: Mapped[str | None] = mapped_column(Text)
     prep_time_minutes: Mapped[int | None]
     results_text: Mapped[str | None] = mapped_column(Text)
+    result: Mapped[str | None] = mapped_column(String(20))
+    result_rated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    result_doneness_pct: Mapped[float | None]
+    result_target: Mapped[float | None]
     aggregate_setpoint: Mapped[float | None]
     setpoint_override: Mapped[float | None]
     time_to_done_seconds: Mapped[int | None]
@@ -373,6 +377,9 @@ class Profile(Base):
     name: Mapped[str]
     keep_warm: Mapped[bool] = mapped_column(Boolean, default=False)
     keep_warm_temp: Mapped[float | None]
+    rate_table: Mapped[str | None] = mapped_column(String)
+    done_target: Mapped[float] = mapped_column(Float, default=100.0, server_default=text("100.0"))
+    model_params: Mapped[dict[str, float] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utc_now, onupdate=utc_now)
 
