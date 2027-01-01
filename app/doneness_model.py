@@ -6,10 +6,10 @@ model.  The heat-model defaults are kept together so they can be tuned later.
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from app.doneness import rate_at
-
 
 MODEL_CONSTANTS: dict[str, Any] = {
     "pre": 225.0,
@@ -107,7 +107,10 @@ def predict_curve(
             setpoint_f = float(options["hold"])
             drop = {"t_hours": t, "probe_f": probe_f, "doneness": doneness}
 
-        while next_milestone < len(milestone_values) and doneness >= milestone_values[next_milestone]:
+        while (
+            next_milestone < len(milestone_values)
+            and doneness >= milestone_values[next_milestone]
+        ):
             value = milestone_values[next_milestone]
             milestones[str(int(value))] = t
             next_milestone += 1

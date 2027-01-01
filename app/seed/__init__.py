@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import func, inspect, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.models import Profile, Spice
@@ -38,6 +38,12 @@ PROFILE_SEEDS: tuple[dict[str, object], ...] = (
 
 def seed_profiles(factory: sessionmaker[Session]) -> None:
     with factory() as session:
+        if (
+            session.bind is None
+            or not inspect(session.bind).has_table("profiles")
+            or not inspect(session.bind).has_table("alembic_version")
+        ):
+            return
         for entry in PROFILE_SEEDS:
             if session.scalar(select(Profile.id).where(Profile.name == entry["name"])) is None:
                 session.add(Profile(**entry))

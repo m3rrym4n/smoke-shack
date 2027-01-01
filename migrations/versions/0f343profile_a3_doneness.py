@@ -1,14 +1,14 @@
 """add doneness fields to profiles
 
 Revision ID: 0f343profile
-Revises: f5c8d2a9146e
+Revises: c4f91a2d7e30
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "0f343profile"
-down_revision = "f5c8d2a9146e"
+down_revision = "c4f91a2d7e30"
 branch_labels = None
 depends_on = None
 
